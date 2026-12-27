@@ -87,6 +87,75 @@ export const surfaceFrag = /* glsl */ `
   }
 `;
 
+/** The Tron look: coastlines and a grid in light, on a black globe. Day and night still show */
+export const tronFrag = /* glsl */ `
+  uniform sampler2D uNight, uSpec;
+  uniform vec3 uSun;
+  varying vec2 vUv;
+  varying vec3 vN;
+  varying vec3 vP;
+  const vec3 GOLD = vec3(0.92, 0.462, 0.0);
+
+  // one anti-aliased line wherever x passes a whole number, about w pixels wide
+  float line(float x, float w) {
+    float d = abs(fract(x - 0.5) - 0.5) / max(fwidth(x), 1e-5);
+    return 1.0 - smoothstep(w * 0.5, w * 0.5 + 1.0, d);
+  }
+  // a fine line that fades where the lines crowd together, so it never shimmers
+  float mesh(float x) {
+    return line(x, 0.5) * (1.0 - smoothstep(0.16, 0.42, fwidth(x)));
+  }
+  void main() {
+    vec3 n = normalize(vN);
+    vec3 v = normalize(cameraPosition - vP);
+    float facing = max(dot(n, v), 0.0);
+    float sun = dot(n, uSun);
+    float day = smoothstep(-0.03, 0.05, sun);
+
+    float sea = texture2D(uSpec, vUv, 0.6).r;
+    float land = 1.0 - smoothstep(0.35, 0.6, sea);
+    vec3 col = mix(vec3(0.0015), mix(vec3(0.006), vec3(0.022), day), land);
+
+    // the grid: every 2 degrees, a little brighter every 10
+    float lat = (vUv.y - 0.5) * 90.0;
+    float lon = vUv.x * 180.0;
+    float polar = smoothstep(45.0, 39.0, abs(lat));
+    float fine = max(mesh(lat), mesh(lon) * polar);
+    float strong = max(line(lat / 5.0, 1.0), line(lon / 5.0, 1.0) * polar);
+    col += GOLD * (fine * 0.075 + strong * 0.09) * (0.6 + 0.7 * day);
+
+    // coastlines: a sharp line, then a soft glow from the blurred map
+    float edge = abs(sea - 0.47) / max(fwidth(sea), 0.004);
+    float coast = 1.0 - smoothstep(0.7, 2.0, edge);
+    float soft = texture2D(uSpec, vUv, 3.2).r;
+    float glow = clamp(1.0 - abs(soft - 0.5) * 2.2, 0.0, 1.0);
+    col += GOLD * (coast * (0.62 + 0.38 * day) + glow * glow * 0.1);
+
+    // cities light up on the night side
+    vec3 c = texture2D(uNight, vUv).rgb;
+    float city = max(max(c.r, c.g) - 0.6 * c.b, 0.0);
+    col += vec3(1.0, 0.72, 0.25) * pow(city, 1.3) * 2.2 * (1.0 - day);
+
+    // the line between day and night
+    float dusk = abs(sun) / max(fwidth(sun), 1e-5);
+    col += GOLD * (0.5 * (1.0 - smoothstep(0.6, 1.8, dusk)) + 0.1 * exp(-abs(sun) * 26.0));
+
+    col += GOLD * pow(1.0 - facing, 4.5) * 0.9;
+    gl_FragColor = vec4(col, 1.0);
+    #include <colorspace_fragment>
+  }
+`;
+
+export const tronAirFrag = /* glsl */ `
+  varying vec3 vN;
+  varying vec3 vP;
+  void main() {
+    float edge = clamp(-dot(normalize(vN), normalize(cameraPosition - vP)) / 0.34, 0.0, 1.0);
+    gl_FragColor = vec4(0.92, 0.462, 0.0, pow(edge, 3.0) * 0.42);
+    #include <colorspace_fragment>
+  }
+`;
+
 export const cloudFrag = /* glsl */ `
   uniform sampler2D uClouds;
   uniform vec3 uSun;

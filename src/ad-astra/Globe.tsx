@@ -6,9 +6,22 @@ import { Suspense, useEffect, useMemo, useRef, useState, type ComponentRef, type
 import * as THREE from "three";
 import { onGlobe, sunAt } from "./geo";
 import type { Launch } from "./launches";
-import { airFrag, beamFrag, cloudFrag, plainVert, ringFrag, surfaceFrag, surfaceVert } from "./shaders";
+import {
+  airFrag,
+  beamFrag,
+  cloudFrag,
+  plainVert,
+  ringFrag,
+  surfaceFrag,
+  surfaceVert,
+  tronAirFrag,
+  tronFrag,
+} from "./shaders";
+
+export type Look = "tron" | "real";
 
 export type GlobeProps = {
+  look: Look;
   launch?: Launch;
   /** the moment whose sunlight falls on the globe. Left out, it is always now */
   lightAt?: number;
@@ -31,8 +44,9 @@ function useStill() {
 
 const textures = (assets: string) => ["day", "night", "spec", "clouds"].map((n) => `${assets}/earth-${n}.webp`);
 
-function Earth({ assets, lightAt, still }: Pick<GlobeProps, "assets" | "lightAt" | "still">) {
+function Earth({ look, assets, lightAt, still }: Pick<GlobeProps, "look" | "assets" | "lightAt" | "still">) {
   const [day, night, spec, clouds] = useTexture(textures(assets));
+  const tron = look === "tron";
   const { surface, cloud, air, shared } = useMemo(() => {
     for (const t of [day, night, spec, clouds]) {
       t.wrapS = THREE.RepeatWrapping;
@@ -45,7 +59,7 @@ function Earth({ assets, lightAt, still }: Pick<GlobeProps, "assets" | "lightAt"
       shared,
       surface: new THREE.ShaderMaterial({
         vertexShader: surfaceVert,
-        fragmentShader: surfaceFrag,
+        fragmentShader: tron ? tronFrag : surfaceFrag,
         uniforms: { ...shared, uDay: { value: day }, uNight: { value: night }, uSpec: { value: spec } },
       }),
       cloud: new THREE.ShaderMaterial({
@@ -57,7 +71,7 @@ function Earth({ assets, lightAt, still }: Pick<GlobeProps, "assets" | "lightAt"
       }),
       air: new THREE.ShaderMaterial({
         vertexShader: surfaceVert,
-        fragmentShader: airFrag,
+        fragmentShader: tron ? tronAirFrag : airFrag,
         uniforms: shared,
         side: THREE.BackSide,
         transparent: true,
@@ -65,7 +79,7 @@ function Earth({ assets, lightAt, still }: Pick<GlobeProps, "assets" | "lightAt"
         blending: THREE.AdditiveBlending,
       }),
     };
-  }, [day, night, spec, clouds]);
+  }, [day, night, spec, clouds, tron]);
 
   useEffect(
     () => () => {
@@ -90,9 +104,11 @@ function Earth({ assets, lightAt, still }: Pick<GlobeProps, "assets" | "lightAt"
       <mesh material={surface}>
         <sphereGeometry args={[1, 160, 120]} />
       </mesh>
-      <mesh material={cloud} scale={1.006}>
-        <sphereGeometry args={[1, 160, 120]} />
-      </mesh>
+      {!tron && (
+        <mesh material={cloud} scale={1.006}>
+          <sphereGeometry args={[1, 160, 120]} />
+        </mesh>
+      )}
       <mesh material={air} scale={1.06}>
         <sphereGeometry args={[1, 128, 96]} />
       </mesh>
@@ -110,7 +126,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 const OUT = new THREE.Vector3(0, 0, 1);
 const BEAM = 0.2;
 
-function Site({ launch, still, label }: { launch: Launch; still: boolean; label: RefObject<HTMLDivElement | null> }) {
+function Site({ launch, still, label, look }: { launch: Launch; still: boolean; look: Look; label: RefObject<HTMLDivElement | null> }) {
   const time = useMemo(() => ({ value: still ? 0.9 : 0 }), [still]);
   const { at, dir, flat, upright } = useMemo(() => {
     const dir = onGlobe(launch.lat, launch.lon).normalize();
@@ -138,15 +154,17 @@ function Site({ launch, still, label }: { launch: Launch; still: boolean; label:
     label.current.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, calc(-100% - 0.35rem))`;
   });
 
+  // the Tron look gives the launch site the strongest light on the globe
+  const big = look === "tron";
   const glow = { uniforms, transparent: true, depthWrite: false, vertexShader: plainVert } as const;
   return (
     <>
       <mesh position={at} quaternion={flat}>
-        <planeGeometry args={[0.15, 0.15]} />
+        <planeGeometry args={big ? [0.27, 0.27] : [0.15, 0.15]} />
         <shaderMaterial {...glow} fragmentShader={ringFrag} />
       </mesh>
       <mesh position={dir.clone().multiplyScalar(1.009 + BEAM / 2)} quaternion={upright}>
-        <cylinderGeometry args={[0.0014, 0.0035, BEAM, 12, 1, true]} />
+        <cylinderGeometry args={big ? [0.003, 0.0065, BEAM, 12, 1, true] : [0.0014, 0.0035, BEAM, 12, 1, true]} />
         <shaderMaterial {...glow} fragmentShader={beamFrag} blending={THREE.AdditiveBlending} />
       </mesh>
     </>
@@ -245,7 +263,7 @@ function Rig({ launch, still }: { launch?: Launch; still: boolean }) {
   );
 }
 
-export default function Globe({ launch, lightAt, assets, still: forced }: GlobeProps) {
+export default function Globe({ look, launch, lightAt, assets, still: forced }: GlobeProps) {
   const still = useStill() || forced;
   // start the images while the 3D view is still setting itself up
   useState(() => useTexture.preload(textures(assets)));
@@ -274,10 +292,10 @@ export default function Globe({ launch, lightAt, assets, still: forced }: GlobeP
           gl.domElement.style.touchAction = "pan-y";
         }}
       >
-        <Stars />
+        {look === "real" && <Stars />}
         <Suspense fallback={null}>
-          <Earth assets={assets} lightAt={lightAt} still={still} />
-          {launch && <Site launch={launch} still={still} label={label} />}
+          <Earth look={look} assets={assets} lightAt={lightAt} still={still} />
+          {launch && <Site look={look} launch={launch} still={still} label={label} />}
         </Suspense>
         <Rig launch={launch} still={still} />
       </Canvas>

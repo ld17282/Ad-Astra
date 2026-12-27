@@ -7,11 +7,15 @@ body:has(> #root > main > .aa) {
 .aa {
   --gold: #f6b500;
   --night: #06121f;
-  --line: rgb(255 255 255 / 0.3);
+  --card: linear-gradient(155deg, rgb(255 255 255 / 0.16), transparent 55%), rgb(16 52 84 / 0.5);
+  --card-hover: rgb(40 96 140 / 0.6);
+  --card-edge: rgb(255 255 255 / 0.2);
+  --fade: 6 18 31;
   --edge: max(clamp(1.25rem, 4vw, 4rem), env(safe-area-inset-left), env(safe-area-inset-right));
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  --card-h: clamp(7.6rem, 18.5vh, 10.5rem);
   min-height: 100svh;
   color: #fff;
   background: var(--night);
@@ -68,7 +72,7 @@ body:has(> #root > main > .aa) {
   inset: auto 0 0;
   height: 17rem;
   pointer-events: none;
-  background: linear-gradient(transparent, rgb(6 18 31 / 0.88) 42%, var(--night) 75%);
+  background: linear-gradient(transparent, rgb(var(--fade) / 0.8) 50%, rgb(var(--fade)) 92%);
 }
 
 /* the text lets drags through to the globe, except on its own controls */
@@ -80,7 +84,7 @@ body:has(> #root > main > .aa) {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto auto;
   min-height: inherit;
-  padding: clamp(1.25rem, 3.2vh, 2.25rem) 0 1rem;
+  padding: clamp(0.9rem, 3vh, 2.25rem) 0 clamp(0.6rem, 1.6vh, 1rem);
   pointer-events: none;
 }
 .aa-ui :is(a, button, ul) {
@@ -92,14 +96,14 @@ body:has(> #root > main > .aa) {
 .aa-logo {
   display: block;
   justify-self: start;
-  width: clamp(18rem, 38vw, 44rem);
+  width: clamp(18rem, min(38vw, 72vh), 46rem);
   height: auto;
   color: var(--gold);
 }
 .aa-main {
   align-self: end;
   max-width: min(42%, 38rem);
-  padding-block: 1rem clamp(1rem, 4vh, 2.5rem);
+  padding-block: 0.5rem clamp(0.4rem, 3vh, 2.5rem);
 }
 .aa-kicker {
   font-weight: 560;
@@ -129,7 +133,7 @@ body:has(> #root > main > .aa) {
   display: grid;
 }
 .aa-count b {
-  font-size: clamp(3rem, 1.2rem + 5vw, 6rem);
+  font-size: clamp(3rem, min(1.2rem + 5vw, 12.5vh), 6.5rem);
   font-weight: 200;
   line-height: 1;
 }
@@ -169,18 +173,12 @@ body:has(> #root > main > .aa) {
   font-size: 0.9rem;
   color: rgb(255 255 255 / 0.78);
 }
-.aa-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.9rem 1.4rem;
-  margin-top: clamp(0.8rem, 2.6vh, 1.6rem);
-}
 .aa-btn {
   display: inline-flex;
   align-items: center;
-  height: 3rem;
-  padding-inline: 1.4rem;
+  height: 2.6rem;
+  margin-top: clamp(0.6rem, 2.4vh, 1.5rem);
+  padding-inline: 1.3rem;
   border-radius: 999px;
   color: #fff;
   font-weight: 600;
@@ -192,23 +190,29 @@ body:has(> #root > main > .aa) {
   background: rgb(255 255 255 / 0.16);
   box-shadow: inset 0 0 0 2.5px #fff;
 }
-.aa-light {
+.aa-choice {
   display: flex;
   align-items: center;
   gap: 0.25rem;
+  padding: 0.2rem 0.2rem 0.2rem 1rem;
+  border-radius: 999px;
+  /* keeps the words readable over ice and cloud */
+  background: rgb(var(--fade) / 0.62);
+  white-space: nowrap;
+  pointer-events: auto;
 }
-.aa-light > span {
+.aa-choice > span {
   margin-right: 0.4rem;
 }
-.aa-light button {
-  height: 2.75rem;
-  padding-inline: 1rem;
+.aa-choice button {
+  height: 2.2rem;
+  padding-inline: 0.9rem;
   border-radius: 999px;
 }
-.aa-light button:hover {
+.aa-choice button:hover {
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4);
 }
-.aa-light button[aria-pressed="true"] {
+.aa-choice button[aria-pressed="true"] {
   font-weight: 600;
   box-shadow: inset 0 0 0 1.5px #fff;
 }
@@ -218,7 +222,7 @@ body:has(> #root > main > .aa) {
   font-weight: 300;
 }
 
-/* the launches in order, along one line */
+/* the original app's cards: date in gold, rocket on glass */
 .aa-next {
   min-width: 0;
 }
@@ -232,7 +236,7 @@ body:has(> #root > main > .aa) {
   margin-right: auto;
   font-weight: 560;
 }
-.aa-next-head button {
+.aa-next-head > button {
   display: grid;
   place-items: center;
   width: 2.75rem;
@@ -240,10 +244,10 @@ body:has(> #root > main > .aa) {
   border-radius: 50%;
   transition: opacity 0.25s, background-color 0.25s;
 }
-.aa-next-head button:hover {
+.aa-next-head > button:hover {
   background: rgb(255 255 255 / 0.16);
 }
-.aa-next-head button:disabled {
+.aa-next-head > button:disabled {
   opacity: 0.35;
   cursor: default;
   background: none;
@@ -263,62 +267,68 @@ body:has(> #root > main > .aa) {
   display: none;
 }
 .aa-next li {
-  flex: 0 0 14rem;
+  flex: 0 0 14.5rem;
   scroll-snap-align: start;
 }
 .aa-next li button {
   position: relative;
   display: grid;
+  grid-auto-rows: max-content;
   align-content: start;
   width: 100%;
-  padding: 0.85rem 0.5rem 0.6rem 0;
+  height: var(--card-h);
+  padding: 0.8rem 4.4rem 0.6rem 1rem;
+  overflow: hidden;
   text-align: left;
-}
-/* one line runs through every launch; the chosen one is marked in gold */
-.aa-next li button::before {
-  content: "";
-  position: absolute;
-  inset: 0 -0.75rem auto 0;
-  height: 1px;
-  background: var(--line);
-}
-.aa-next li button[aria-pressed="true"]::after {
-  content: "";
-  position: absolute;
-  inset: -1px 0 auto 0;
-  height: 3px;
-  background: var(--gold);
+  border-radius: 18px;
+  background: var(--card);
+  /* dimmed, so the gold still reads over ice and cloud */
+  backdrop-filter: blur(12px) saturate(1.3) brightness(0.62);
+  box-shadow: inset 0 0 0 1px var(--card-edge);
+  transition: box-shadow 0.25s, background-color 0.25s;
 }
 .aa-next li button:hover {
-  color: var(--gold);
+  background-color: var(--card-hover);
 }
 .aa-next li button[aria-pressed="true"] {
-  color: var(--gold);
+  box-shadow: inset 0 0 0 1.5px var(--gold);
 }
 .aa-next li button:focus-visible {
-  outline-offset: -3px;
+  outline-offset: -4px;
 }
 .aa-date {
-  font-size: 1.05rem;
-  font-weight: 400;
+  color: var(--gold);
+  font-size: 1.25rem;
+  font-weight: 300;
+  line-height: 1.2;
 }
 .aa-date b {
   font-weight: 560;
 }
-.aa-name,
+.aa-name {
+  display: -webkit-box;
+  margin: 0.35rem 0 0.15rem;
+  overflow: hidden;
+  font-weight: 560;
+  font-size: 0.95rem;
+  line-height: 1.22;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
 .aa-veh {
   overflow: hidden;
+  font-size: 0.85rem;
+  line-height: 1.35;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.aa-name {
-  margin-top: 0.1rem;
-  font-weight: 560;
-  font-size: 0.95rem;
-}
-.aa-veh {
-  margin-top: 0.1rem;
-  font-size: 0.85rem;
+.aa-next img {
+  position: absolute;
+  right: 0.7rem;
+  top: 0.6rem;
+  width: 3.3rem;
+  height: calc(100% - 1.2rem);
+  object-fit: contain;
 }
 .aa-credit {
   font-size: 0.8rem;
@@ -333,7 +343,7 @@ body:has(> #root > main > .aa) {
 .aa-site {
   display: grid;
   width: max-content;
-  max-width: 19rem;
+  max-width: 14rem;
   text-wrap: balance;
   padding: 0.45rem 0.85rem;
   position: absolute;
@@ -355,14 +365,27 @@ body:has(> #root > main > .aa) {
 }
 
 @media (max-width: 899px) {
+  .aa {
+    --card-h: 9rem;
+  }
+  .aa-next-head {
+    flex-wrap: wrap;
+  }
+  .aa-next-head .aa-choice {
+    order: 3;
+  }
+  .aa > .aa-ui > .aa-choice {
+    justify-self: start;
+    margin: 0.6rem 0 0 calc(var(--edge) - 1rem);
+  }
   .aa-logo {
     width: min(calc(100vw - 2 * var(--edge)), 30rem);
   }
-  .aa-site {
-    max-width: 14rem;
+  .aa-ui {
+    grid-template-rows: auto auto 1fr auto auto;
   }
   .aa-canvas {
-    top: 4.7rem;
+    top: 7.6rem;
     height: min(108vw, 62svh);
     bottom: auto;
   }
@@ -388,16 +411,110 @@ body:has(> #root > main > .aa) {
     font-size: 0.85rem;
   }
 }
-@media (min-width: 900px) and (max-height: 760px) {
+/* on a laptop or desktop everything fits one screen, and only the cards scroll */
+@media (min-width: 900px) {
+  .aa:not(.aa-inset) {
+    height: 100svh;
+    min-height: 600px;
+  }
+  .aa:not(.aa-inset) > .aa-ui {
+    height: 100%;
+    min-height: 0;
+  }
+  .aa > .aa-ui > .aa-choice {
+    position: absolute;
+    top: clamp(0.9rem, 3vh, 2.25rem);
+    right: 0;
+  }
+}
+@media (min-width: 900px) and (max-height: 700px) {
+  .aa {
+    --card-h: 7.1rem;
+  }
   .aa-logo {
-    width: min(38vw, 66vh);
+    width: min(36vw, 60vh);
+  }
+  .aa h2 {
+    font-size: 1.7rem;
+  }
+  .aa-count,
+  .aa-tbd {
+    margin-top: 0.7rem;
   }
   .aa-count b {
-    font-size: clamp(3rem, 10.5vh, 4.8rem);
+    font-size: 11vh;
   }
-  .aa-main {
-    padding-block: 0.5rem;
+  .aa-facts {
+    margin-top: 0.6rem !important;
   }
+  .aa-btn {
+    height: 2.2rem;
+    margin-top: 0.6rem;
+  }
+  .aa-name {
+    -webkit-line-clamp: 1;
+  }
+  .aa-sub {
+    margin-top: 0.1rem;
+  }
+  .aa-count i {
+    margin-top: 0.1rem;
+  }
+  .aa-next-head > button {
+    height: 2.3rem;
+  }
+  .aa-next ul {
+    padding-block: 0.2rem 0.5rem;
+  }
+}
+
+/* ---------- the Tron look ---------- */
+.aa[data-look="tron"] {
+  --night: #000;
+  --fade: 0 0 0;
+  --card: linear-gradient(180deg, #161616, #0b0b0b);
+  --card-hover: #242424;
+  --card-edge: rgb(246 181 0 / 0.28);
+  color: #ececec;
+  /* a faint grid behind everything */
+  background:
+    linear-gradient(rgb(246 181 0 / 0.075) 1px, transparent 1px) 0 0 / 100% 56px,
+    linear-gradient(90deg, rgb(246 181 0 / 0.075) 1px, transparent 1px) 0 0 / 56px 100%,
+    #000;
+}
+.aa[data-look="tron"]::after {
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.7) 60%, rgb(0 0 0 / 0.85));
+}
+.aa[data-look="tron"] .aa-count b,
+.aa[data-look="tron"] .aa-tbd strong {
+  color: #ffc935;
+  text-shadow: 0 0 0.12em rgb(246 181 0 / 0.75), 0 0 0.5em rgb(246 150 0 / 0.5);
+}
+.aa[data-look="tron"] .aa-next li button {
+  border-radius: 6px;
+  backdrop-filter: none;
+}
+.aa[data-look="tron"] .aa-next li button:hover {
+  background: #1d1d1d;
+}
+.aa[data-look="tron"] .aa-next li button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--gold), inset 0 0 22px rgb(246 181 0 / 0.28);
+}
+.aa[data-look="tron"] .aa-site {
+  border-radius: 4px;
+  background: #000;
+  box-shadow: 0 0 0 1px var(--gold), 0 0 18px rgb(246 181 0 / 0.45);
+}
+.aa[data-look="tron"] .aa-btn {
+  color: var(--gold);
+  box-shadow: inset 0 0 0 1.5px var(--gold);
+}
+.aa[data-look="tron"] .aa-btn:hover {
+  background: rgb(246 181 0 / 0.14);
+}
+.aa[data-look="tron"] .aa-choice button[aria-pressed="true"] {
+  color: var(--gold);
+  box-shadow: inset 0 0 0 1.5px var(--gold);
 }
 @media (prefers-reduced-motion: reduce) {
   .aa * {

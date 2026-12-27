@@ -2,6 +2,7 @@
 
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import "./ad-astra.css";
+import type { Look } from "./Globe";
 import { IN_FLIGHT, ON_HOLD, useLaunches, when, type Launch } from "./launches";
 import { Wordmark } from "./Wordmark";
 
@@ -84,6 +85,54 @@ function orbitText(orbit?: string) {
   return `, to ${orbit.toLowerCase().replace("earth", "Earth").replace(/^sun/, "Sun")}`;
 }
 
+// the names of the pictures in rockets/, tried in order against the vehicle's name
+const ROCKETS: [RegExp, string][] = [
+  [/falcon heavy/i, "falcon-heavy"],
+  [/falcon 9/i, "falcon-9"],
+  [/starship/i, "starship"],
+  [/^electron/i, "electron"],
+  [/vega.?c/i, "vega-c"],
+  [/^h3-24/i, "h3-24"],
+  [/^h3-22/i, "h3-22"],
+  [/^h3/i, "h3-30"],
+  [/atlas v n22/i, "atlas-v-n22"],
+  [/atlas v/i, "atlas-v"],
+  [/vulcan/i, "vulcan"],
+  [/kairos/i, "kairos"],
+  [/ariane 64/i, "ariane-64"],
+  [/ariane 6/i, "ariane-62"],
+  [/sslv/i, "sslv"],
+  [/epsilon/i, "epsilon-s"],
+  [/firefly alpha/i, "firefly-alpha"],
+  [/new glenn/i, "new-glenn"],
+  [/soyuz.?2/i, "soyuz-2"],
+  [/pslv/i, "pslv"],
+  [/lvm.?3/i, "lvm3"],
+  [/(smart dragon|jielong).?3/i, "smart-dragon-3"],
+  [/long march 2c/i, "long-march-2c"],
+  [/long march 2d/i, "long-march-2d"],
+  [/long march 3b/i, "long-march-3b"],
+  [/long march 4b/i, "long-march-4b"],
+  [/long march 4c/i, "long-march-4c"],
+  [/long march 5$/i, "long-march-5"],
+  [/long march 6$/i, "long-march-6"],
+  [/long march 7$/i, "long-march-7"],
+  [/long march 8$/i, "long-march-8"],
+  [/long march 12$/i, "long-march-12"],
+];
+/** a plain rocket stands in for vehicles that have no picture yet, never another vehicle's */
+const rocketArt = (vehicle: string) => ROCKETS.find(([name]) => name.test(vehicle.trim()))?.[1] ?? "generic";
+
+const LOOK_KEY = "ad-astra-look";
+function savedLook(): Look | undefined {
+  try {
+    const saved = localStorage.getItem(LOOK_KEY);
+    return saved === "tron" || saved === "real" ? saved : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Short date for a tile: day and month when known, otherwise the month, quarter or year */
 function shortDate(l: Launch): [string, string] {
   const tz = l.precision === "time" ? undefined : "UTC";
@@ -95,7 +144,20 @@ function shortDate(l: Launch): [string, string] {
 }
 
 /** The row of tiles. Swipe or scroll it sideways, or use the arrows */
-function Upcoming({ launches, picked, onPick }: { launches: Launch[]; picked?: Launch; onPick: (id: string) => void }) {
+function Upcoming({
+  launches,
+  picked,
+  onPick,
+  art,
+  children,
+}: {
+  launches: Launch[];
+  picked?: Launch;
+  onPick: (id: string) => void;
+  /** folder of the rocket pictures */
+  art: string;
+  children?: ReactNode;
+}) {
   const row = useRef<HTMLUListElement>(null);
   const [ends, setEnds] = useState({ start: true, end: false });
 
@@ -126,6 +188,7 @@ function Upcoming({ launches, picked, onPick }: { launches: Launch[]; picked?: L
     <nav className="aa-next" aria-label="Upcoming launches">
       <div className="aa-next-head">
         <p>Upcoming launches</p>
+        {children}
         <button type="button" aria-label="Earlier launches" disabled={ends.start} onClick={() => move(-1)}>
           <Arrow flip />
         </button>
@@ -143,15 +206,38 @@ function Upcoming({ launches, picked, onPick }: { launches: Launch[]; picked?: L
                   {a} <b>{b}</b>
                 </span>
                 <span className="aa-name">{l.mission}</span>
-                <span className="aa-veh">
-                  {l.vehicle}, {l.provider}
-                </span>
+                <span className="aa-veh">{l.vehicle}</span>
+                <span className="aa-veh">{l.provider}</span>
+                <img src={`${art}/${rocketArt(l.vehicle)}.webp`} alt="" decoding="async" />
               </button>
             </li>
           );
         })}
       </ul>
     </nav>
+  );
+}
+
+function Choice<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: Record<T, string>;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className="aa-choice" role="group" aria-label={label}>
+      <span>{label}</span>
+      {(Object.keys(options) as T[]).map((k) => (
+        <button key={k} type="button" aria-pressed={k === value} onClick={() => onChange(k)}>
+          {options[k]}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -168,13 +254,24 @@ export type AdAstraProps = {
   assets?: string;
   /** a rounded panel inside a page, instead of the full screen */
   inset?: boolean;
+  /** the look for a first visit; after that, the visitor's last choice */
+  look?: Look;
 };
 
-export function AdAstra({ assets = "/ad-astra", inset = false }: AdAstraProps) {
+export function AdAstra({ assets = "/ad-astra", inset = false, look: first = "tron" }: AdAstraProps) {
   const { launches, updatedAt, failed, loading } = useLaunches();
   const [picked, setPicked] = useState<string>();
   const [light, setLight] = useState<"now" | "liftoff">("now");
 
+  const [look, setLook] = useState<Look>(() => savedLook() ?? first);
+  const chooseLook = (next: Look) => {
+    setLook(next);
+    try {
+      localStorage.setItem(LOOK_KEY, next);
+    } catch {
+      // private browsing: the choice lasts for this visit only
+    }
+  };
   const section = useRef<HTMLElement>(null);
   const pick = (id: string) => {
     setPicked(id);
@@ -189,15 +286,16 @@ export function AdAstra({ assets = "/ad-astra", inset = false }: AdAstraProps) {
   const isNext = launch && launch === launches[0];
 
   return (
-    <section ref={section} className={`aa ${inset ? "aa-inset" : ""}`} aria-label="Ad Astra, live rocket launch countdown">
+    <section ref={section} className={`aa ${inset ? "aa-inset" : ""}`} data-look={look} aria-label="Ad Astra, live rocket launch countdown">
       <GlobeGuard>
         <Suspense fallback={null}>
-          <Globe launch={launch} lightAt={timed && light === "liftoff" ? launch.net : undefined} assets={assets} still={false} />
+          <Globe look={look} launch={launch} lightAt={timed && light === "liftoff" ? launch.net : undefined} assets={assets} still={false} />
         </Suspense>
       </GlobeGuard>
 
       <div className="aa-ui">
         <Wordmark className="aa-logo" />
+        <Choice label="Look" value={look} onChange={chooseLook} options={{ tron: "Tron", real: "Realistic" }} />
 
         <div className="aa-main">
           {launch ? (
@@ -227,24 +325,11 @@ export function AdAstra({ assets = "/ad-astra", inset = false }: AdAstraProps) {
                   </div>
                 </dl>
               )}
-              <div className="aa-actions">
-                {launch.watch && (
-                  <a className="aa-btn" href={launch.watch} target="_blank" rel="noreferrer">
-                    Watch the launch
-                  </a>
-                )}
-                {timed && (
-                  <div className="aa-light" role="group" aria-label="Sunlight on the globe">
-                    <span>Sunlight</span>
-                    <button type="button" aria-pressed={light === "now"} onClick={() => setLight("now")}>
-                      Now
-                    </button>
-                    <button type="button" aria-pressed={light === "liftoff"} onClick={() => setLight("liftoff")}>
-                      At liftoff
-                    </button>
-                  </div>
-                )}
-              </div>
+              {launch.watch && (
+                <a className="aa-btn" href={launch.watch} target="_blank" rel="noreferrer">
+                  Watch the launch
+                </a>
+              )}
             </>
           ) : (
             <p className="aa-note" role="status">
@@ -257,7 +342,13 @@ export function AdAstra({ assets = "/ad-astra", inset = false }: AdAstraProps) {
           )}
         </div>
 
-        {launches.length > 1 && <Upcoming launches={launches} picked={launch} onPick={pick} />}
+        {launches.length > 0 && (
+          <Upcoming launches={launches} picked={launch} onPick={pick} art={`${assets}/rockets/${look}`}>
+            {timed && (
+              <Choice label="Sunlight" value={light} onChange={setLight} options={{ now: "Now", liftoff: "At liftoff" }} />
+            )}
+          </Upcoming>
+        )}
 
         <p className="aa-credit">
           Launch data from{" "}
