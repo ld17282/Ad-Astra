@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 
-// Launch Library 2 by The Space Devs. Free, no key, 15 requests an hour for each visitor, so one
-// answer is kept for 15 minutes and shared between visits.
-const URL_ =
+// Launch Library 2 by The Space Devs, through this site's shared copy (api/launches.js). If that is
+// missing or down, the page asks Launch Library itself: no key, 15 requests an hour per visitor.
+// One answer is kept for 15 minutes between visits.
+const SHARED = "/api/launches";
+const DIRECT =
   "https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=30&mode=detailed";
 const STORE = "ad-astra-launches-v2";
 const FRESH_MS = 15 * 60_000;
@@ -86,18 +88,23 @@ function read(): Saved | null {
   }
 }
 
+async function ask(url: string): Promise<{ at?: number; results: any[] }> {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`The schedule answered ${r.status}`);
+  const d = await r.json();
+  if (!Array.isArray(d.results)) throw new Error("The schedule came back empty");
+  return d;
+}
+
 let inFlight: Promise<Saved> | null = null;
 function load(): Promise<Saved> {
-  inFlight ??= fetch(URL_)
-    .then((r) => {
-      if (!r.ok) throw new Error(`Launch Library answered ${r.status}`);
-      return r.json();
-    })
+  inFlight ??= ask(SHARED)
+    .catch(() => ask(DIRECT))
     .then((d) => {
-      const launches = (d.results as any[])
+      const launches = d.results
         .map(toLaunch)
         .filter((l) => Number.isFinite(l.net) && Number.isFinite(l.lat) && Number.isFinite(l.lon));
-      const saved = { at: Date.now(), launches };
+      const saved = { at: Number(d.at) || Date.now(), launches };
       try {
         localStorage.setItem(STORE, JSON.stringify(saved));
       } catch {
