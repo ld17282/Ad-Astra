@@ -32,33 +32,24 @@ Never Miss Out On Witnessing History
 <hr>
 <h3> <b>About Ad Astra</b> </h3><br/>
 
-Ad Astra keeps track of all upcoming SpaceX rocket launches. Launch dates change constantly, so Ad Astra acts as your launch concierge to make sure you never miss out on witnessing history.
-</details>
+Ad Astra counts down to the next rocket launch anywhere in the world and shows its launch site on a 3D globe, lit by the sun as it is right now. Launch dates change constantly, so Ad Astra acts as your launch concierge to make sure you never miss out on witnessing history.
+
+<h3> <b>Run it</b> </h3>
+
+```bash
+npm install
+npm run dev
+```
+
+Then open http://localhost:3400. There are no keys or databases to set up.
+
+<h3> <b>How it works</b> </h3>
+
+- React, TypeScript, Vite, and three.js through React Three Fiber
+- Launch data from [Launch Library 2](https://thespacedevs.com/llapi) by The Space Devs, kept in the browser for 15 minutes because the free service allows 15 requests an hour
+- Everything lives in `src/ad-astra`, as one `<AdAstra />` component that can sit inside another site
 
 ---
-
-<!--Table of Contents Here-->
-<details open>
-    <summary><b>Table of Contents</b></summary>
-    <ol>
-        <li>
-            <a href = "#techStack"> Tech-Stack </a>
-        </li>
-        <li>
-            <a href = "#license"> License </a>
-        </li> 
-        <li>
-            <a href = "#contacts"> Contacts </a>
-        </li> 
-    </ol>
-</details>
-
-<hr>
-
-<details open> 
-    <summary><b> Tech-Stack </b></summary> <a name="techStack"></a>
-    <img height= "100%" src="./src/client/assets/readme tech stack diagram.png">
-</details>
 
 <details open> 
     <summary><b> The Team </b></summary> <a name="contacts"></a>
