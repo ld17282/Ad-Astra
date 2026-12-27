@@ -5,13 +5,7 @@ const PATH =
 export function Wordmark({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="-2 -205 1067 210" role="img" aria-label="Ad Astra">
-      <defs>
-        <linearGradient id="ad-astra-gold" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0.55" stopColor="#f6b500" />
-          <stop offset="1" stopColor="#e8731f" />
-        </linearGradient>
-      </defs>
-      <path d={PATH} fill="url(#ad-astra-gold)" />
+      <path d={PATH} fill="currentColor" />
     </svg>
   );
 }

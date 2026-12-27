@@ -100,6 +100,12 @@ function Earth({ assets, lightAt, still }: Pick<GlobeProps, "assets" | "lightAt"
   );
 }
 
+/** "Launch Complex 1, Mahia Peninsula, New Zealand" without its middle */
+const shortPlace = (place: string) => {
+  const parts = place.split(", ");
+  return parts.length > 2 ? `${parts[0]}, ${parts[parts.length - 1]}` : place;
+};
+
 const UP = new THREE.Vector3(0, 1, 0);
 const OUT = new THREE.Vector3(0, 0, 1);
 const BEAM = 0.2;
@@ -187,7 +193,7 @@ function Rig({ launch, still }: { launch?: Launch; still: boolean }) {
     const cam = camera as THREE.PerspectiveCamera;
     const { width: w, height: h } = size;
     if (wide) cam.setViewOffset(w, h, -w * 0.2, h * 0.035, w, h);
-    else cam.setViewOffset(w, h, 0, -h * 0.05, w, h); // clear of the logo
+    else cam.setViewOffset(w, h, 0, 0, w, h);
     cam.updateProjectionMatrix();
     return () => cam.clearViewOffset();
   }, [camera, size, wide]);
@@ -277,7 +283,7 @@ export default function Globe({ launch, lightAt, assets, still: forced }: GlobeP
       </Canvas>
       {launch && (
         <div ref={label} className="aa-site">
-          <strong>{launch.place}</strong>
+          <strong>{shortPlace(launch.place)}</strong>
           <span>{launch.pad}</span>
         </div>
       )}
